@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# NOMADE native first-install candidate. Dedicated, fresh Debian hosts only.
+# No automatic public exposure, no updates or overwrites of existing instances.
+set -Eeuo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+die() { printf '\nNOMADE: %s\n' "$*" >&2; exit 1; }
+step() { printf '\n==> %s\n' "$*"; }
+[[ $# == 0 ]] || die 'Usage: sudo bash install.sh'
+[[ $EUID == 0 ]] || die 'Run with sudo bash install.sh'
+[[ -t 0 && -t 1 ]] || die 'An interactive terminal is required'
+[[ $(cat /proc/1/comm) == systemd ]] || die 'A systemd host is required'
+source /etc/os-release
+case "$ID:$VERSION_CODENAME" in debian:bookworm|debian:trixie|raspbian:bookworm|raspbian:trixie) ;; *) die 'Supported first-install systems: Debian/Raspberry Pi OS 12 or 13, 64-bit';; esac
+arch=$(dpkg --print-architecture)
+case "$arch" in amd64|arm64) ;; *) die 'Only amd64 and arm64 are supported';; esac
+codename=$VERSION_CODENAME
+src=$(cd -- "$(dirname -- "$0")" && pwd -P)
+[[ -f "$src/EXPORT-MANIFEST.json" && -f "$src/app-home-connector.mjs" ]] || die 'Use a published community checkout, not the private source repository'
+for p in /etc/nomade /opt/nomade /var/lib/nomade /var/backups/nomade /etc/systemd/system/nomade-home.service; do
+  [[ ! -e "$p" && ! -L "$p" ]] || die "Existing NOMADE path: $p. No changes made."
+done
+! getent passwd nomade >/dev/null || die 'Existing nomade service user; do not overwrite an installation'
+! getent group nomade >/dev/null || die 'Existing nomade service group; do not overwrite an installation'
+[[ $(systemctl show -p LoadState --value nomade-home.service) == not-found ]] || die 'Existing NOMADE service'
+# A dedicated fresh host avoids changing another database or existing network service.
+if command -v mariadb >/dev/null; then
+  die 'MariaDB already installed. Use the manual guide for an existing database host.'
+fi
+for x in app-home-connector.mjs package.json package-lock.json src packages ui scripts db deploy docs/guide; do
+  [[ -e "$src/$x" && ! -L "$src/$x" ]] || die "Missing or linked product path: $x"
+  [[ -z $(find "$src/$x" -type l -print -quit) ]] || die "Symbolic link in product path: $x"
+done
+printf 'NOMADE first installation (dedicated Debian host)\n'
+printf 'Installs signed APT packages from Debian, NodeSource (if needed), and Tailscale.\n'
+printf 'Connects this device to your chosen Tailscale account; HTTPS names are recorded in public certificate transparency logs.\n'
+printf 'The owner console stays private on port 8443. No public Funnel will be enabled.\n'
+read -r -p 'Continue? [y/N] ' answer
+[[ $answer == y || $answer == Y ]] || die 'Cancelled before changes'
+work=$(mktemp -d /run/nomade-install.XXXXXX)
+stage=prerequisites
+cleanup() { rm -rf -- "$work"; }
+trap cleanup EXIT
+trap 'printf "\nInstallation stopped during %s. Do not delete existing data or run recovery blindly. See docs/guide/installation.md.\n" "$stage" >&2' ERR
+step 'System packages'
+apt-get update
+apt-get install -y ca-certificates curl gnupg git tar openssl iproute2
+fetch() { curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$1" -o "$2"; }
+step 'Node.js and npm'
+if ! /usr/bin/node -e 'process.exit([22,24].includes(+process.versions.node.split(".")[0])?0:1)' 2>/dev/null; then
+  # Scoped signing key and signed package metadata; never pipe a network script to a root shell.
+  [[ ! -e /etc/apt/sources.list.d/nomade-nodesource.list && ! -L /etc/apt/sources.list.d/nomade-nodesource.list && ! -e /usr/share/keyrings/nomade-nodesource.gpg && ! -L /usr/share/keyrings/nomade-nodesource.gpg ]] || die 'Existing NOMADE NodeSource APT configuration; inspect before retry'
+  fetch https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key "$work/node.asc"
+  gpg --batch --dearmor --output "$work/node.gpg" "$work/node.asc"
+  install -m 0644 "$work/node.gpg" /usr/share/keyrings/nomade-nodesource.gpg
+  printf 'deb [arch=%s signed-by=/usr/share/keyrings/nomade-nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main\n' "$arch" > /etc/apt/sources.list.d/nomade-nodesource.list
+  chmod 0644 /etc/apt/sources.list.d/nomade-nodesource.list
+  apt-get update
+  apt-get install -y nodejs
+fi
+/usr/bin/node -e 'if(![22,24].includes(+process.versions.node.split(".")[0]))process.exit(1)'
+/usr/bin/npm --version
+step 'Tailscale private network'
+if ! command -v tailscale >/dev/null; then
+  [[ ! -e /etc/apt/sources.list.d/nomade-tailscale.list && ! -L /etc/apt/sources.list.d/nomade-tailscale.list && ! -e /usr/share/keyrings/tailscale-archive-keyring.gpg && ! -L /usr/share/keyrings/tailscale-archive-keyring.gpg ]] || die 'Existing Tailscale APT configuration; inspect before retry'
+  fetch "https://pkgs.tailscale.com/stable/debian/$codename.noarmor.gpg" "$work/ts.gpg"
+  install -m 0644 "$work/ts.gpg" /usr/share/keyrings/tailscale-archive-keyring.gpg
+  printf 'deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian %s main\n' "$codename" > /etc/apt/sources.list.d/nomade-tailscale.list
+  chmod 0644 /etc/apt/sources.list.d/nomade-tailscale.list
+  apt-get update
+  apt-get install -y tailscale
+fi
+systemctl enable --now tailscaled.service
+if ! tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).BackendState==="Running"?0:1)}catch{process.exit(1)}})'; then
+  printf 'Open the Tailscale authorization URL printed below and approve this device.\n'
+  tailscale up
+fi
+host=$(tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{let j=JSON.parse(s),h=(j.Self?.DNSName||"").replace(/\.$/,"");if(j.BackendState!=="Running"||! /^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(h))process.exit(1);console.log(h)})')
+[[ -n $host ]] || die 'No Tailscale DNS name; enable MagicDNS'
+# Refuse to replace any existing Serve/Funnel configuration.
+tailscale serve status --json > "$work/serve.json"
+node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(j&&Object.keys(j).length)process.exit(1)' "$work/serve.json" || die 'Existing Tailscale Serve/Funnel configuration; use manual guide'
+step 'Trusted HTTPS certificate'
+printf 'If required, enable HTTPS certificates in your Tailscale admin console, then retry the certificate step.\n'
+tailscale cert --cert-file "$work/tls.pem" --key-file "$work/tls.key" "$host"
+openssl x509 -in "$work/tls.pem" -noout -checkhost "$host" >/dev/null
+# No database or NOMADE state has been created until after the network/certificate setup.
+stage=database
+step 'MariaDB local database'
+apt-get install -y mariadb-server mariadb-client
+systemctl enable --now mariadb.service
+[[ $(mariadb -NBe 'SELECT @@bind_address') == 127.0.0.1 ]] || die 'MariaDB must listen only on loopback (127.0.0.1)'
+[[ $(mariadb -NBe 'SELECT @@port') == 3306 ]] || die 'MariaDB must use local port 3306'
+[[ $(mariadb -NBe "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='nomade_home_connector'") == 0 ]] || die 'NOMADE database already exists'
+[[ $(mariadb -NBe "SELECT COUNT(*) FROM mysql.user WHERE User='nomade_home_connector'") == 0 ]] || die 'NOMADE database user already exists'
+stage=product
+step 'Install NOMADE product'
+useradd --system --user-group --no-create-home --shell /usr/sbin/nologin nomade
+install -d -m 0755 /opt/nomade/current /opt/nomade/current/docs
+for x in app-home-connector.mjs package.json package-lock.json src packages ui scripts db deploy; do
+  cp -a -- "$src/$x" /opt/nomade/current/
+done
+cp -a -- "$src/docs/guide" /opt/nomade/current/docs/
+chown -R root:root /opt/nomade/current
+chmod -R a+rX,go-w /opt/nomade/current
+cd /opt/nomade/current
+npm ci --omit=dev --ignore-scripts
+# npm was invoked with a restrictive umask; allow the unprivileged service to read runtime dependencies.
+chmod -R a+rX,go-w node_modules
+install -d -m 0700 /etc/nomade
+node scripts/nomade-init.mjs --config-dir /etc/nomade --origin "https://$host"
+# Reuse the same migration list as the standard migration tool; use root's local
+# Unix socket rather than placing an administrator password in shell arguments.
+node --input-type=module <<'NODE'
+import mariadb from 'mariadb';
+import {readFile} from 'node:fs/promises';
+import {HOME_MIGRATIONS} from './scripts/nomade-migrate.mjs';
+const c=JSON.parse(await readFile('/etc/nomade/config.json','utf8'));
+if(!/^[a-f0-9]{48}$/.test(c.dbPassword)) throw Error('Unexpected DB password format');
+let db;
+try {
+  db=await mariadb.createConnection({socketPath:'/run/mysqld/mysqld.sock',user:'root',multipleStatements:true});
+  await db.query('CREATE DATABASE nomade_home_connector');
+  await db.query("CREATE USER 'nomade_home_connector'@'127.0.0.1' IDENTIFIED BY ?",[c.dbPassword]);
+  await db.query("GRANT SELECT, INSERT, UPDATE, DELETE ON nomade_home_connector.* TO 'nomade_home_connector'@'127.0.0.1'");
+  await db.query('USE nomade_home_connector');
+  for(const m of HOME_MIGRATIONS) await db.query(await readFile('db/'+m+'.sql','utf8'));
+} catch {
+  console.error('Database provisioning failed; inspect MariaDB locally without exposing credentials.');
+  process.exitCode=1;
+} finally { if(db) await db.end(); }
+NODE
+stage=memory
+step 'Empty Markdown vault and first generation'
+install -d -m 0755 /var/lib/nomade
+node scripts/nomade-init-vault.mjs --vault /var/lib/nomade/vault --config-dir /etc/nomade
+install -d -m 0750 /etc/nomade/documentary /var/lib/nomade/generations
+node scripts/nomade-publish-initial.mjs --vault /var/lib/nomade/vault --out /var/lib/nomade/generations --profile /etc/nomade/documentary/documentary.json
+install -o root -g nomade -m 0640 "$work/tls.pem" /etc/nomade/tls.pem
+install -o root -g nomade -m 0640 "$work/tls.key" /etc/nomade/tls.key
+chown root:nomade /etc/nomade /etc/nomade/documentary /etc/nomade/config.json /etc/nomade/documentary/documentary.json
+chmod 0750 /etc/nomade /etc/nomade/documentary
+chmod 0640 /etc/nomade/config.json /etc/nomade/documentary/documentary.json
+chown -R root:nomade /var/lib/nomade/generations
+chmod -R g+rX,o-rwx /var/lib/nomade/generations
+install -d -o nomade -g nomade -m 0700 /var/lib/nomade/index
+stage=service
+step 'Start and verify NOMADE'
+install -m 0644 deploy/systemd/nomade-home.service /etc/systemd/system/nomade-home.service
+systemctl daemon-reload
+systemctl enable --now nomade-home.service
+ready=0
+for i in $(seq 1 30); do
+  if curl --noproxy '*' --silent --fail --max-time 3 --resolve "$host:8443:127.0.0.1" "https://$host:8443/admin" >/dev/null; then ready=1; break; fi
+  sleep 2
+done
+[[ $ready == 1 ]] || die 'Private console health check failed; inspect systemctl status nomade-home.service'
+# No TLS verification bypass, and the public listener must not expose /admin.
+public_status=$(curl --noproxy '*' --silent --show-error --max-time 5 --output /dev/null --write-out '%{http_code}' --resolve "$host:18445:127.0.0.1" -H "Host: $host" "https://$host:18445/admin")
+[[ $public_status == 404 ]] || die 'Public listener isolation check failed'
+stage=private-network
+step 'Expose the console only to your private tailnet'
+tailscale serve --bg --tcp=8443 tcp://127.0.0.1:8443
+tailscale serve status
+node scripts/nomade-check.mjs
+step 'Owner onboarding (private link, never share it)'
+printf 'Open the link on a device connected to your tailnet, or use the documented SSH launcher.\n'
+printf 'The public MCP endpoint, assistant enrollment, publication and backup scheduling are not enabled automatically.\n'
+node scripts/nomade-setup-link.mjs
