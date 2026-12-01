@@ -4,6 +4,8 @@
 
 ## English
 
+**Windows first-install client (experimental):** use the published `scripts/nomade-install-windows.ps1` from the same exact community commit, in PowerShell on your PC: `./nomade-install-windows.ps1 -Server <LAN-IP> -User <Linux-user> -Ref <40-character-commit>`. Windows OpenSSH, curl and Edge or Chrome are required; Git, Node.js and Tailscale are not needed on the PC. The client drives SSH installation, opens the Tailscale authorization page and then the owner wizard in an isolated browser profile through a verified loopback SSH tunnel. Keep the terminal open while using the console. Check the SSH host fingerprint independently after reimaging. This path is not yet fully qualified.
+
 On the fresh server, install Git if it is missing, clone the published version containing the installer, then run:
 
 ```bash
@@ -19,6 +21,8 @@ Public MCP exposure is **not enabled** by the installer. Assistant enrollment, p
 If the installer stops, keep the output (redact authorization/setup links and secrets) and do not delete or overwrite data. The installer refuses existing NOMADE paths and database hosts. It does not offer automatic rollback or repair of a partial installation.
 
 ## Français
+
+**Parcours Windows (expérimental) :** depuis PowerShell sur le PC, utilisez `scripts/nomade-install-windows.ps1` issu du même commit communautaire exact : `./nomade-install-windows.ps1 -Server <IP-LAN> -User <utilisateur-Linux> -Ref <commit-40-caracteres>`. OpenSSH, curl et Edge ou Chrome sont nécessaires; pas de Git, Node.js ou Tailscale sur le PC. Le client pilote l'installation SSH et ouvre le navigateur sur le lien Tailscale puis sur le wizard NOMADE via un tunnel local HTTPS vérifié. Gardez le terminal ouvert. Après formatage, vérifiez l'empreinte de la clé SSH par un canal indépendant. Ce parcours reste à qualifier intégralement.
 
 **Installateur expérimental pour une machine dédiée et vierge.** Il faut une version communautaire contenant `install.sh` (le tag RC.1 ne le contient pas). Lisez le script avant de lui donner les droits administrateur.
 

@@ -44,10 +44,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     config: {type: 'string', default: '/etc/nomade/config.json'},
     ttl: {type: 'string', default: '1800'},
     recovery: {type: 'boolean', default: false},
-    open: {type: 'boolean', default: false}
+    open: {type: 'boolean', default: false},
+    'client-handoff': {type: 'boolean', default: false}
   }});
   try {
     const res = await createSetupLink({configFile: v.config, ttlSeconds: Number(v.ttl), recovery: v.recovery === true});
+    if (v['client-handoff']) {
+      // Consumed by the local SSH client, never written to a file or application log.
+      console.log('NOMADE_CLIENT_READY ' + res.url);
+    } else {
     const mins = Math.round(Number(v.ttl) / 60);
     const ip = lanIp();
     console.log('\n=== NOMADE — Lien privé de première configuration (usage unique) ===');
@@ -63,6 +68,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('Ne partagez jamais ce lien. Il est invalidé automatiquement dès sa première ouverture.');
     if ((v.open || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
       spawn('xdg-open', [res.url], {detached: true, stdio: 'ignore'}).unref();
+    }
     }
   } catch (e) {
     console.error('Refusé :', String(e.message).slice(0, 200));

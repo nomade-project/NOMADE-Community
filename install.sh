@@ -6,7 +6,9 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
 die() { printf '\nNOMADE: %s\n' "$*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
-[[ $# == 0 ]] || die 'Usage: sudo bash install.sh'
+client_handoff=0
+if [[ $# == 1 && $1 == --client-handoff ]]; then client_handoff=1; shift; fi
+[[ $# == 0 ]] || die 'Usage: sudo bash install.sh [--client-handoff]'
 [[ $EUID == 0 ]] || die 'Run with sudo bash install.sh'
 [[ -t 0 && -t 1 ]] || die 'An interactive terminal is required'
 [[ $(cat /proc/1/comm) == systemd ]] || die 'A systemd host is required'
@@ -35,7 +37,8 @@ printf 'NOMADE first installation (dedicated Debian host)\n'
 printf 'Installs signed APT packages from Debian, NodeSource (if needed), and Tailscale.\n'
 printf 'Connects this device to your chosen Tailscale account; HTTPS names are recorded in public certificate transparency logs.\n'
 printf 'The owner console stays private on port 8443. No public Funnel will be enabled.\n'
-read -r -p 'Continue? [y/N] ' answer
+printf 'Continue? [y/N]\n'
+read -r answer
 [[ $answer == y || $answer == Y ]] || die 'Cancelled before changes'
 work=$(mktemp -d /run/nomade-install.XXXXXX)
 stage=prerequisites
@@ -72,11 +75,14 @@ if ! command -v tailscale >/dev/null; then
 fi
 systemctl enable --now tailscaled.service
 if ! tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).BackendState==="Running"?0:1)}catch{process.exit(1)}})'; then
-  printf 'Open the Tailscale authorization URL in your browser, or scan the QR code.\n'
-  printf 'Use the same account throughout the authorization. If accounts conflict, use a private browser window.\n'
-  if ! tailscale up --qr 2>&1 | awk '{ if ($1 ~ /^https:\/\/login[.]tailscale[.]com\/a\/[A-Za-z0-9_-]+$/ && NF == 1) { printf "\033]8;;%s\033\\%s\033]8;;\033\\\n", $1, $1 } else { print } fflush() }'; then
-    die 'Tailscale authorization failed. Retry sudo tailscale up --qr with your chosen account, then rerun sudo bash install.sh. No NOMADE database has been created.'
-  fi
+  printf 'New Tailscale user? Create your free account at https://login.tailscale.com/start in a private browser window first.\n'
+  printf 'Existing user? Use your chosen account throughout. NOMADE does not collect credentials.\n'
+  while ! tailscale up --qr; do
+    printf 'Authorization failed. If accounts conflict, open a private browser window and use the same account throughout.\n'
+    printf 'Retry Tailscale authorization? [Y/n]\n'
+    read -r retry
+    [[ $retry != n && $retry != N ]] || die 'Cancelled before NOMADE database creation. Run the installer again to resume prerequisites.'
+  done
 fi
 host=$(tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{let j=JSON.parse(s),h=(j.Self?.DNSName||"").replace(/\.$/,"");if(j.BackendState!=="Running"||! /^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(h))process.exit(1);console.log(h)})')
 [[ -n $host ]] || die 'No Tailscale DNS name; enable MagicDNS'
@@ -84,8 +90,12 @@ host=$(tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("da
 tailscale serve status --json > "$work/serve.json"
 node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(j&&Object.keys(j).length)process.exit(1)' "$work/serve.json" || die 'Existing Tailscale Serve/Funnel configuration; use manual guide'
 step 'Trusted HTTPS certificate'
-printf 'If required, enable HTTPS certificates in your Tailscale admin console, then retry the certificate step.\n'
-tailscale cert --cert-file "$work/tls.pem" --key-file "$work/tls.key" "$host"
+printf 'If requested, enable MagicDNS and HTTPS Certificates at https://login.tailscale.com/admin/dns\n'
+while ! timeout 120 tailscale cert --cert-file "$work/tls.pem" --key-file "$work/tls.key" "$host"; do
+  printf 'Enable HTTPS Certificates in the Tailscale DNS page above, then press Enter to retry (q to cancel).\n'
+  read -r retry
+  [[ $retry != q && $retry != Q ]] || die 'Cancelled before database creation; rerun to resume.'
+done
 openssl x509 -in "$work/tls.pem" -noout -checkhost "$host" >/dev/null
 # No database or NOMADE state has been created until after the network/certificate setup.
 stage=database
@@ -169,4 +179,11 @@ node scripts/nomade-check.mjs
 step 'Owner onboarding (private link, never share it)'
 printf 'Open the link on a device connected to your tailnet, or use the documented SSH launcher.\n'
 printf 'The public MCP endpoint, assistant enrollment, publication and backup scheduling are not enabled automatically.\n'
-node scripts/nomade-setup-link.mjs
+if [[ $client_handoff == 1 ]]; then
+  node scripts/nomade-setup-link.mjs --client-handoff
+  cleanup
+  printf 'Keep this SSH window open while using NOMADE. Press Ctrl+C to disconnect the tunnel.\n'
+  while sleep 3600; do :; done
+else
+  node scripts/nomade-setup-link.mjs
+fi
