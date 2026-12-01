@@ -52,8 +52,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const ip = lanIp();
     console.log('\n=== NOMADE — Lien privé de première configuration (usage unique) ===');
     console.log(`Valide ${mins} minutes (jusqu'à ${new Date(res.expiresAt * 1000).toISOString()}) :\n`);
-    console.log(`  ${res.url}\n`);
-    console.log(`Accès direct habituel après configuration : ${res.directUrl}\n`);
+    // OSC 8 for compatible terminals; visible URL remains copyable everywhere.
+    const clickable = u => process.stdout.isTTY && process.env.TERM !== 'dumb' ? `\x1b]8;;${u}\x1b\\${u}\x1b]8;;\x1b\\` : u;
+    console.log(`  ${clickable(res.url)}\n`);
+    console.log(`Accès direct habituel après configuration : ${clickable(res.directUrl)}\n`);
     console.log('Si votre poste est connecté au tailnet Tailscale, ouvrez le lien directement.');
     console.log('Sinon, depuis votre poste client (Windows/macOS/Linux, sans installer Tailscale) :');
     console.log(`  node scripts/nomade-open.mjs --host ${res.host} --port ${res.adminPort} --ssh <utilisateur>@${ip} --url "${res.url}" --create-shortcut\n`);

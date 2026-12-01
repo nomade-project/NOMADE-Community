@@ -72,8 +72,11 @@ if ! command -v tailscale >/dev/null; then
 fi
 systemctl enable --now tailscaled.service
 if ! tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).BackendState==="Running"?0:1)}catch{process.exit(1)}})'; then
-  printf 'Open the Tailscale authorization URL printed below and approve this device.\n'
-  tailscale up
+  printf 'Open the Tailscale authorization URL in your browser, or scan the QR code.\n'
+  printf 'Use the same account throughout the authorization. If accounts conflict, use a private browser window.\n'
+  if ! tailscale up --qr 2>&1 | awk '{ if ($1 ~ /^https:\/\/login[.]tailscale[.]com\/a\/[A-Za-z0-9_-]+$/ && NF == 1) { printf "\033]8;;%s\033\\%s\033]8;;\033\\\n", $1, $1 } else { print } fflush() }'; then
+    die 'Tailscale authorization failed. Retry sudo tailscale up --qr with your chosen account, then rerun sudo bash install.sh. No NOMADE database has been created.'
+  fi
 fi
 host=$(tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{let j=JSON.parse(s),h=(j.Self?.DNSName||"").replace(/\.$/,"");if(j.BackendState!=="Running"||! /^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(h))process.exit(1);console.log(h)})')
 [[ -n $host ]] || die 'No Tailscale DNS name; enable MagicDNS'
