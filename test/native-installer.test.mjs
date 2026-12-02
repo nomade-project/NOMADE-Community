@@ -69,3 +69,20 @@ test('Connect mode refuses APT transactions that change its remote shell transpo
  const result=spawnSync('bash',['-c',mock],{encoding:'utf8'});
  assert.equal(result.status,0,result.error?.message||result.stderr);
 });
+
+test('private browser confirmation does not issue a token on failed access or cancellation',()=>{
+ const check=readFileSync(installer,'utf8').split('# BEGIN BROWSER ACCESS CHECK\n')[1].split('# END BROWSER ACCESS CHECK')[0];
+ const mock=`set -euo pipefail
+ host=nomade.example.ts.net
+ rpi_connect=1
+ node(){ printf 'TOKEN_ISSUED %s\\n' "$*"; }
+ `+check;
+ const blocked=spawnSync('bash',['-c',mock],{encoding:'utf8',input:'n\nq\n'});
+ assert.equal(blocked.status,0,blocked.stderr);
+ assert.match(blocked.stdout,/admin\/acls/);
+ assert.doesNotMatch(blocked.stdout,/TOKEN_ISSUED/);
+ const allowed=spawnSync('bash',['-c',mock],{encoding:'utf8',input:'n\ny\n'});
+ assert.equal(allowed.status,0,allowed.stderr);
+ assert.equal(allowed.stdout.match(/TOKEN_ISSUED/g)?.length,1);
+ assert.match(allowed.stdout,/TOKEN_ISSUED scripts\/nomade-setup-link.mjs --rpi-connect/);
+});
