@@ -24,7 +24,7 @@ test('SSH target is derived from local interfaces and the installing user',async
 });
 
 test('network readiness tolerates delayed DNS and HTTPS approval without repeating authorization',()=>{
- const helpers=readFileSync(installer,'utf8').split('# BEGIN NETWORK READINESS HELPERS\n')[1].split('# END NETWORK READINESS HELPERS')[0];
+ const helpers=readFileSync(installer,'utf8').split('# BEGIN NETWORK READINESS HELPERS\n')[1].split('# END NETWORK READINESS HELPERS')[0].replace('/usr/bin/node','"$NOMADE_TEST_NODE"');
  const mock=`
  set -euo pipefail
  state="$1"
@@ -42,7 +42,7 @@ test('network readiness tolerates delayed DNS and HTTPS approval without repeati
  printf '%s' '{"BackendState":"Running","Self":{"DNSName":"nomade.example.ts.net."},"CurrentTailnet":{"MagicDNSEnabled":true},"CertDomains":["another.example.ts.net"]}' > "$state"
  if tailnet_state certificate; then exit 24; fi
  `;
- const result=spawnSync('bash',['-c','d=$(mktemp -d); trap \'rm -rf -- "$d"\' EXIT; bash -c "$1" _ "$d/status.json"','_',mock],{encoding:'utf8'});
+ const result=spawnSync('bash',['-c','d=$(mktemp -d); trap \'rm -rf -- "$d"\' EXIT; bash -c "$1" _ "$d/status.json"','_',mock],{encoding:'utf8',env:{...process.env,NOMADE_TEST_NODE:process.execPath}});
  assert.equal(result.status,0,result.error?.message||result.stderr);
 });
 
