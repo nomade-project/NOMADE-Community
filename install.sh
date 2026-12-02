@@ -7,8 +7,14 @@ umask 077
 die() { printf '\nNOMADE: %s\n' "$*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
 client_handoff=0
-if [[ $# == 1 && $1 == --client-handoff ]]; then client_handoff=1; shift; fi
-[[ $# == 0 ]] || die 'Usage: sudo bash install.sh [--client-handoff]'
+rpi_connect=0
+if [[ $# == 1 ]]; then
+  case "$1" in
+    --client-handoff) client_handoff=1; shift;;
+    --rpi-connect) rpi_connect=1; shift;;
+  esac
+fi
+[[ $# == 0 ]] || die 'Usage: sudo bash install.sh [--client-handoff | --rpi-connect]'
 [[ $EUID == 0 ]] || die 'Run with sudo bash install.sh'
 [[ -t 0 && -t 1 ]] || die 'An interactive terminal is required'
 [[ $(cat /proc/1/comm) == systemd ]] || die 'A systemd host is required'
@@ -37,6 +43,10 @@ printf 'NOMADE first installation (dedicated Debian host)\n'
 printf 'Installs signed APT packages from Debian, NodeSource (if needed), and Tailscale.\n'
 printf 'Connects this device to your chosen Tailscale account; HTTPS names are recorded in public certificate transparency logs.\n'
 printf 'The owner console stays private on port 8443. No public Funnel will be enabled.\n'
+if [[ $rpi_connect == 1 ]]; then
+  printf 'Raspberry Pi Connect remote shell mode. Keep this browser tab open throughout the installation.\n'
+  printf 'Connect provides the terminal only; join your own Tailscale network on the device used to browse NOMADE.\n'
+fi
 printf 'Continue? [y/N]\n'
 read -r answer
 [[ $answer == y || $answer == Y ]] || die 'Cancelled before changes'
@@ -45,9 +55,23 @@ stage=prerequisites
 cleanup() { rm -rf -- "$work"; }
 trap cleanup EXIT
 trap 'printf "\nInstallation stopped during %s. Do not delete existing data or run recovery blindly. See docs/guide/installation.md.\n" "$stage" >&2' ERR
+# Do not update or remove the remote-shell transport during an interactive
+# installation. Raspberry Pi documents that updating Connect ends the shell.
+# BEGIN PACKAGE SAFETY HELPERS
+apt_install() {
+  local plan
+  if [[ $rpi_connect == 1 ]]; then
+    plan=$(LC_ALL=C apt-get -s install "$@") || return 1
+    if grep -Eq '^(Inst|Remv|Conf) rpi-connect(-lite)?([ :]|$)' <<< "$plan"; then
+      die 'Package transaction would change Raspberry Pi Connect. Update Connect separately via its official procedure, then retry.'
+    fi
+  fi
+  apt-get install -y "$@"
+}
+# END PACKAGE SAFETY HELPERS
 step 'System packages'
 apt-get update
-apt-get install -y ca-certificates curl gnupg git tar openssl iproute2
+apt_install ca-certificates curl gnupg git tar openssl iproute2
 fetch() { curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 "$1" -o "$2"; }
 step 'Node.js and npm'
 if ! /usr/bin/node -e 'process.exit([22,24].includes(+process.versions.node.split(".")[0])?0:1)' 2>/dev/null; then
@@ -59,7 +83,7 @@ if ! /usr/bin/node -e 'process.exit([22,24].includes(+process.versions.node.spli
   printf 'deb [arch=%s signed-by=/usr/share/keyrings/nomade-nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main\n' "$arch" > /etc/apt/sources.list.d/nomade-nodesource.list
   chmod 0644 /etc/apt/sources.list.d/nomade-nodesource.list
   apt-get update
-  apt-get install -y nodejs
+  apt_install nodejs
 fi
 /usr/bin/node -e 'if(![22,24].includes(+process.versions.node.split(".")[0]))process.exit(1)'
 /usr/bin/npm --version
@@ -71,7 +95,7 @@ if ! command -v tailscale >/dev/null; then
   printf 'deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian %s main\n' "$codename" > /etc/apt/sources.list.d/nomade-tailscale.list
   chmod 0644 /etc/apt/sources.list.d/nomade-tailscale.list
   apt-get update
-  apt-get install -y tailscale
+  apt_install tailscale
 fi
 # BEGIN NETWORK READINESS HELPERS
 # Authorization success may precede DNS and certificate provisioning. Read the
@@ -123,7 +147,7 @@ printf '[OK] Tailscale authorization confirmed. Continuing NOMADE automatically.
 stage=tailscale-dns-https
 step 'Wait for private DNS and HTTPS permission'
 printf 'If needed, enable MagicDNS and HTTPS Certificates at https://login.tailscale.com/admin/dns\n'
-printf 'Leave this SSH session open. NOMADE checks automatically; no new command is needed.\n'
+printf 'Leave this terminal open. NOMADE checks automatically; no new command is needed.\n'
 until host=$(wait_tailnet certificate 30); do
   printf 'Still waiting for MagicDNS and certificate permission. Press Enter to keep checking or q to cancel safely.\n'
   read -r retry
@@ -144,7 +168,7 @@ openssl x509 -in "$work/tls.pem" -noout -checkhost "$host" >/dev/null
 # No database or NOMADE state has been created until after the network/certificate setup.
 stage=database
 step 'MariaDB local database'
-apt-get install -y mariadb-server mariadb-client
+apt_install mariadb-server mariadb-client
 systemctl enable --now mariadb.service
 [[ $(mariadb -NBe 'SELECT @@bind_address') == 127.0.0.1 ]] || die 'MariaDB must listen only on loopback (127.0.0.1)'
 [[ $(mariadb -NBe 'SELECT @@port') == 3306 ]] || die 'MariaDB must use local port 3306'
@@ -232,12 +256,19 @@ else
   printf '\nOpen NOMADE from your own computer or phone, not from the SSH server.\n'
   printf 'Recommended: install Tailscale on that device if needed: https://tailscale.com/download\n'
   printf 'Sign in to the SAME tailnet that you just authorized on this server.\n'
-  printf 'Keep SSH open. A setup link will be created only when your browser device is ready.\n'
-  printf 'If you prefer SSH tunneling without a Tailscale client, the setup tool prints the alternative instructions.\n'
-  printf 'Press Enter to generate your private setup link, or q to finish without generating it.\n'
+  printf 'Test this permanent private address in a new browser tab first (no secret token):\n\n  https://%s:8443/admin\n\n' "$host"
+  if [[ $rpi_connect == 1 ]]; then
+    printf 'Keep the Connect terminal tab open. Do not paste shell commands into the browser address bar.\n'
+    printf 'Raspberry Pi Connect does not forward the NOMADE HTTPS port. Connect your browser device to the same tailnet.\n'
+  else
+    printf 'If you prefer SSH tunneling without a Tailscale client, see the alternative client launcher in the guide.\n'
+  fi
+  printf 'Return to this terminal only after the NOMADE page is reachable. Press Enter for your private setup link, or q to finish without generating it.\n'
   read -r browser_ready
   if [[ $browser_ready == q || $browser_ready == Q ]]; then
     printf 'Server installed. To generate a link later: sudo node /opt/nomade/current/scripts/nomade-setup-link.mjs\n'
+  elif [[ $rpi_connect == 1 ]]; then
+    node scripts/nomade-setup-link.mjs --rpi-connect
   else
     node scripts/nomade-setup-link.mjs
   fi

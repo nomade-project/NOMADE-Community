@@ -48,7 +48,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ttl: {type: 'string', default: '1800'},
     recovery: {type: 'boolean', default: false},
     open: {type: 'boolean', default: false},
-    'client-handoff': {type: 'boolean', default: false}
+    'client-handoff': {type: 'boolean', default: false},
+    'rpi-connect': {type: 'boolean', default: false}
   }});
   try {
     const res = await createSetupLink({configFile: v.config, ttlSeconds: Number(v.ttl), recovery: v.recovery === true});
@@ -61,11 +62,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('\n=== NOMADE — Lien privé de première configuration (usage unique) ===');
     console.log(`Valide ${mins} minutes (jusqu'à ${new Date(res.expiresAt * 1000).toISOString()}) :\n`);
     // OSC 8 for compatible terminals; visible URL remains copyable everywhere.
-    const clickable = u => process.stdout.isTTY && process.env.TERM !== 'dumb' ? `\x1b]8;;${u}\x1b\\${u}\x1b]8;;\x1b\\` : u;
+    const clickable = u => !v['rpi-connect'] && process.stdout.isTTY && process.env.TERM !== 'dumb' ? `\x1b]8;;${u}\x1b\\${u}\x1b]8;;\x1b\\` : u;
     console.log(`  ${clickable(res.url)}\n`);
     console.log(`Accès direct habituel après configuration : ${clickable(res.directUrl)}\n`);
     console.log('Sur votre ordinateur ou téléphone, connectez Tailscale au même réseau privé que ce serveur : https://tailscale.com/download');
     console.log('Ouvrez le lien dans le navigateur de cet appareil, pas dans la session SSH.');
+    if (v['rpi-connect']) {
+      console.log('Raspberry Pi Connect : ouvrez le lien dans un nouvel onglet du navigateur, depuis un appareil connecté au même tailnet.');
+      console.log('Connect ne transporte pas le port HTTPS de NOMADE. Aucun tunnel LAN ne sera proposé dans ce mode.');
+    } else {
     console.log('Alternative facultative sans Tailscale client : lanceur NOMADE sur votre ordinateur (Node.js et OpenSSH requis).');
     if (ssh) {
       console.log('Destination SSH détectée : ' + ssh + ' (à vérifier si plusieurs interfaces réseau).');
@@ -74,8 +79,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('Utilisez votre propre destination SSH (utilisateur et adresse du serveur), selon le guide d’installation.');
     }
     console.log('Pour la première configuration par tunnel, ouvrez le lien privé dans le profil navigateur du lanceur, une fois le tunnel établi.');
+    }
     console.log('Ne partagez jamais ce lien. Il est invalidé automatiquement dès sa première ouverture.');
-    if ((v.open || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
+    if (!v['rpi-connect'] && (v.open || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
       spawn('xdg-open', [res.url], {detached: true, stdio: 'ignore'}).unref();
     }
     }

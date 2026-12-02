@@ -45,3 +45,27 @@ test('network readiness tolerates delayed DNS and HTTPS approval without repeati
  const result=spawnSync('bash',['-c','d=$(mktemp -d); trap \'rm -rf -- "$d"\' EXIT; bash -c "$1" _ "$d/status.json"','_',mock],{encoding:'utf8'});
  assert.equal(result.status,0,result.error?.message||result.stderr);
 });
+
+test('Connect mode refuses APT transactions that change its remote shell transport',()=>{
+ const helpers=readFileSync(installer,'utf8').split('# BEGIN PACKAGE SAFETY HELPERS\n')[1].split('# END PACKAGE SAFETY HELPERS')[0];
+ const mock=`
+ set -euo pipefail
+ die(){ echo "$*" >&2; exit 8; }
+ apt-get(){
+   if [[ "$1" == -s ]]; then printf '%s\\n' "$PLAN"; else printf 'INSTALL\\n'; fi
+ }
+ `+helpers+`
+ rpi_connect=1
+ PLAN='Inst rpi-connect-lite [1.0] (2.0)'
+ (apt_install git) && exit 20 || test "$?" = 8
+ PLAN='Remv rpi-connect [1.0]'
+ (apt_install git) && exit 21 || test "$?" = 8
+ PLAN='Inst git (2.47)'
+ test "$(apt_install git)" = INSTALL
+ rpi_connect=0
+ PLAN='Inst rpi-connect-lite (2.0)'
+ test "$(apt_install git)" = INSTALL
+ `;
+ const result=spawnSync('bash',['-c',mock],{encoding:'utf8'});
+ assert.equal(result.status,0,result.error?.message||result.stderr);
+});

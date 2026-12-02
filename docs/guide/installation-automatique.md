@@ -4,7 +4,13 @@
 
 ## English
 
-### Recommended: universal SSH installation
+### Raspberry Pi Connect (recommended for Raspberry Pi)
+
+In Raspberry Pi Imager select Raspberry Pi OS Lite (64-bit), configure your user and network, enable Raspberry Pi Connect and link your own Raspberry Pi ID. After boot, visit https://connect.raspberrypi.com/, select your device and open Remote shell. Connect Lite supports this without a desktop. Keep the web terminal open and do not update Connect during the session. See the [official Connect instructions](https://www.raspberrypi.com/documentation/services/connect.html).
+
+In that Linux terminal, use the same commands as below, replacing the final command with `sudo bash install.sh --rpi-connect`. No local SSH client or server IP is needed. The installer checks package transactions to avoid changing Connect itself, prints normal browser-copyable URLs, and waits for Tailscale DNS/HTTPS readiness. Prepare your browser device with Tailscale on the same tailnet, test the permanent private NOMADE URL printed by the installer, then confirm to generate the single-use link. Connect supplies a remote terminal, not a proxy for the NOMADE HTTPS service. If the session disconnects before database creation, reconnect and rerun the same installer in the existing checkout; after partial provisioning, inspect the diagnostic instead of deleting anything.
+
+### Universal SSH installation
 
 Connect to your own server using any SSH client. Your server address and Linux username depend on your network and are not NOMADE settings. Run the following **on the Linux server** (use an exact published installer commit for qualification):
 
@@ -27,7 +33,13 @@ An ordinary SSH session on a headless server cannot open a browser on the remote
 
 ## Français
 
-### Parcours recommandé : installation SSH universelle
+### Raspberry Pi Connect (recommandé sur Raspberry Pi)
+
+Dans Raspberry Pi Imager, choisissez Raspberry Pi OS Lite (64 bits), configurez le réseau et votre utilisateur, activez Raspberry Pi Connect et associez votre propre Raspberry Pi ID. Après démarrage, ouvrez https://connect.raspberrypi.com/, sélectionnez votre appareil puis Remote shell. Connect Lite permet ce parcours sans bureau graphique. Gardez l'onglet du terminal ouvert et ne mettez pas Connect à jour pendant la session. Voir la [documentation officielle](https://www.raspberrypi.com/documentation/services/connect.html).
+
+Dans ce terminal Linux, utilisez les mêmes commandes que ci-dessous, en remplaçant la dernière par `sudo bash install.sh --rpi-connect`. Aucun client SSH local ni adresse IP à connaître. L'installateur vérifie que les transactions APT ne modifient pas Connect lui-même, affiche les URL en texte simple et attend la disponibilité de Tailscale DNS/HTTPS. Connectez l'appareil navigateur au même tailnet, ouvrez l'adresse permanente privée affichée par NOMADE, puis confirmez pour générer le lien à usage unique. Connect fournit un terminal distant, pas un proxy HTTPS pour NOMADE. Si la session est coupée avant la création de la base, reconnectez-vous et relancez le script depuis le même checkout; après initialisation partielle, conservez le diagnostic sans rien effacer.
+
+### Installation SSH universelle
 
 Connectez-vous à votre propre serveur avec le client SSH de votre choix. L'adresse locale et l'identifiant Linux sont propres à votre installation. Exécutez ces commandes **sur le serveur Linux** (en recette, utilisez le commit exact du candidat publié) :
 
