@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
+import {readFileSync} from 'node:fs';
 const installer=join(import.meta.dirname,'..','install.sh');
 test('native installer has valid Bash syntax',()=>{
  const result=spawnSync('bash',['-n',installer],{encoding:'utf8'});
@@ -20,4 +21,27 @@ test('SSH target is derived from local interfaces and the installing user',async
  assert.equal(clientSshTarget({SUDO_USER:'bob'},interfaces),'bob@192.0.2.10');
  assert.equal(clientSshTarget({SUDO_USER:'root'},interfaces),null);
  assert.equal(clientSshTarget({SUDO_USER:'bad;command'},interfaces),null);
+});
+
+test('network readiness tolerates delayed DNS and HTTPS approval without repeating authorization',()=>{
+ const helpers=readFileSync(installer,'utf8').split('# BEGIN NETWORK READINESS HELPERS\n')[1].split('# END NETWORK READINESS HELPERS')[0];
+ const mock=`
+ set -euo pipefail
+ state="$1"
+ timeout() { cat "$state"; }
+ sleep() { printf '%s' '{"BackendState":"Running","Self":{"DNSName":"nomade.example.ts.net."},"CurrentTailnet":{"MagicDNSEnabled":true},"CertDomains":["nomade.example.ts.net"]}' > "$state"; }
+ `+helpers+`
+ printf '%s' '{"BackendState":"Running","Self":{"DNSName":"nomade.example.ts.net."},"CurrentTailnet":{"MagicDNSEnabled":false},"CertDomains":[]}' > "$state"
+ tailnet_state running
+ if tailnet_state host; then exit 20; fi
+ if tailnet_state certificate; then exit 21; fi
+ test "$(wait_tailnet certificate 3)" = nomade.example.ts.net
+ printf '%s' '{"BackendState":"NeedsLogin","Self":{"DNSName":"nomade.example.ts.net."},"CertDomains":["nomade.example.ts.net"]}' > "$state"
+ if tailnet_state running; then exit 22; fi
+ if tailnet_state certificate; then exit 23; fi
+ printf '%s' '{"BackendState":"Running","Self":{"DNSName":"nomade.example.ts.net."},"CurrentTailnet":{"MagicDNSEnabled":true},"CertDomains":["another.example.ts.net"]}' > "$state"
+ if tailnet_state certificate; then exit 24; fi
+ `;
+ const result=spawnSync('bash',['-c','d=$(mktemp -d); trap \'rm -rf -- "$d"\' EXIT; bash -c "$1" _ "$d/status.json"','_',mock],{encoding:'utf8'});
+ assert.equal(result.status,0,result.error?.message||result.stderr);
 });

@@ -73,26 +73,70 @@ if ! command -v tailscale >/dev/null; then
   apt-get update
   apt-get install -y tailscale
 fi
+# BEGIN NETWORK READINESS HELPERS
+# Authorization success may precede DNS and certificate provisioning. Read the
+# live daemon state, never infer readiness from a browser success page.
+tailnet_state() {
+  timeout 10 tailscale status --json 2>/dev/null | /usr/bin/node -e '
+    let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{
+      try {
+        const j=JSON.parse(s), h=(j.Self?.DNSName||"").replace(/\.$/,"");
+        const valid=/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(h);
+        const running=j.BackendState==="Running";
+        const dns=running&&valid&&j.CurrentTailnet?.MagicDNSEnabled!==false;
+        const cert=dns&&Array.isArray(j.CertDomains)&&j.CertDomains.includes(h);
+        if(process.argv[1]==="running"&&running) return;
+        if(process.argv[1]==="host"&&dns){console.log(h);return;}
+        if(process.argv[1]==="certificate"&&cert){console.log(h);return;}
+      }catch{}
+      process.exitCode=1;
+    })' "$1"
+}
+wait_tailnet() {
+  local mode=$1 attempts=$2 result i
+  for ((i=0;i<attempts;i++)); do
+    if result=$(tailnet_state "$mode"); then printf '%s' "$result"; return 0; fi
+    if ((i+1<attempts)); then sleep 2; fi
+  done
+  return 1
+}
+# END NETWORK READINESS HELPERS
+stage=tailscale-authorization
 systemctl enable --now tailscaled.service
-if ! tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{try{process.exit(JSON.parse(s).BackendState==="Running"?0:1)}catch{process.exit(1)}})'; then
+if ! tailnet_state running; then
   printf 'New Tailscale user? Create your free account at https://login.tailscale.com/start in a private browser window first.\n'
   printf 'Existing user? Use your chosen account throughout. NOMADE does not collect credentials.\n'
-  while ! tailscale up --qr; do
-    printf 'Authorization failed. If accounts conflict, open a private browser window and use the same account throughout.\n'
-    printf 'Retry Tailscale authorization? [Y/n]\n'
-    read -r retry
-    [[ $retry != n && $retry != N ]] || die 'Cancelled before NOMADE database creation. Run the installer again to resume prerequisites.'
+  while ! tailnet_state running; do
+    # Check daemon state even when the CLI exits nonzero after browser approval.
+    if ! tailscale up --qr; then
+      if ! wait_tailnet running 5 >/dev/null; then
+        printf 'Authorization not yet confirmed. Retry? [Y/n]\n'
+        read -r retry
+        [[ $retry != n && $retry != N ]] || die 'Cancelled before NOMADE database creation. Rerun the installer to resume.'
+      fi
+    fi
+    if wait_tailnet running 15 >/dev/null; then break; fi
+    printf 'Waiting for Tailscale approval. Keep this SSH session open.\n'
   done
 fi
-host=$(tailscale status --json | /usr/bin/node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{let j=JSON.parse(s),h=(j.Self?.DNSName||"").replace(/\.$/,"");if(j.BackendState!=="Running"||! /^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(h))process.exit(1);console.log(h)})')
-[[ -n $host ]] || die 'No Tailscale DNS name; enable MagicDNS'
+printf '[OK] Tailscale authorization confirmed. Continuing NOMADE automatically.\n'
+stage=tailscale-dns-https
+step 'Wait for private DNS and HTTPS permission'
+printf 'If needed, enable MagicDNS and HTTPS Certificates at https://login.tailscale.com/admin/dns\n'
+printf 'Leave this SSH session open. NOMADE checks automatically; no new command is needed.\n'
+until host=$(wait_tailnet certificate 30); do
+  printf 'Still waiting for MagicDNS and certificate permission. Press Enter to keep checking or q to cancel safely.\n'
+  read -r retry
+  [[ $retry != q && $retry != Q ]] || die 'Cancelled before database creation; rerun to resume.'
+done
+printf '[OK] Private DNS and HTTPS permission confirmed: %s\n' "$host"
 # Refuse to replace any existing Serve/Funnel configuration.
 tailscale serve status --json > "$work/serve.json"
 node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(j&&Object.keys(j).length)process.exit(1)' "$work/serve.json" || die 'Existing Tailscale Serve/Funnel configuration; use manual guide'
 step 'Trusted HTTPS certificate'
-printf 'If requested, enable MagicDNS and HTTPS Certificates at https://login.tailscale.com/admin/dns\n'
+printf 'Requesting the trusted certificate; NOMADE continues automatically when it is ready.\n'
 while ! timeout 120 tailscale cert --cert-file "$work/tls.pem" --key-file "$work/tls.key" "$host"; do
-  printf 'Enable HTTPS Certificates in the Tailscale DNS page above, then press Enter to retry (q to cancel).\n'
+  printf 'Certificate request failed. Check the Tailscale DNS page and network connection; press Enter to retry or q to cancel.\n'
   read -r retry
   [[ $retry != q && $retry != Q ]] || die 'Cancelled before database creation; rerun to resume.'
 done
