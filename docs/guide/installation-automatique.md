@@ -8,7 +8,13 @@
 
 In Raspberry Pi Imager select Raspberry Pi OS Lite (64-bit), configure your user and network, enable Raspberry Pi Connect and link your own Raspberry Pi ID. After boot, visit https://connect.raspberrypi.com/, select your device and open Remote shell. Connect Lite supports this without a desktop. Keep the web terminal open and do not update Connect during the session. See the [official Connect instructions](https://www.raspberrypi.com/documentation/services/connect.html).
 
-In that Linux terminal, use the same commands as below, replacing the final command with `sudo bash install.sh --rpi-connect`. No local SSH client or server IP is needed. The installer checks package transactions to avoid changing Connect itself, prints normal browser-copyable URLs, and waits for Tailscale DNS/HTTPS readiness. Prepare your browser device with Tailscale on the same tailnet, test the permanent private NOMADE URL printed by the installer, then confirm to generate the single-use link. Connect supplies a remote terminal, not a proxy for the NOMADE HTTPS service. If the session disconnects before database creation, reconnect and rerun the same installer in the existing checkout; after partial provisioning, inspect the diagnostic instead of deleting anything.
+Read the [pinned experimental installer](https://github.com/nomade-project/NOMADE-Community/blob/f14f438c57ced11357840d77b55bd4ab4d14f018/install.sh) before authorizing root execution. Copy the entire single line below (no prompt or line-continuation characters). Click inside the Remote shell, paste with **Shift+Insert** or the right-click menu, verify the command, and press Enter if it has not already started. Use Ctrl+Insert or the right-click menu to copy terminal output; Ctrl+C interrupts a running command.
+
+```bash
+(command -v git >/dev/null || (sudo apt-get update && sudo apt-get install -y git)) && git clone --branch test/native-installer https://github.com/nomade-project/NOMADE-Community.git && cd NOMADE-Community && git checkout --detach f14f438c57ced11357840d77b55bd4ab4d14f018 && bash -n install.sh && sudo bash install.sh --rpi-connect
+```
+
+No local SSH client or server IP is needed. The installer checks package transactions to avoid changing Connect itself, prints normal browser-copyable URLs, and waits for Tailscale DNS/HTTPS readiness. Prepare your browser device with Tailscale on the same tailnet, test the permanent private NOMADE URL printed by the installer, then confirm to generate the single-use link. Connect supplies a remote terminal, not a proxy for the NOMADE HTTPS service. If the session disconnects before database creation, reconnect and run `cd ~/NOMADE-Community && sudo bash install.sh --rpi-connect` from the same pinned checkout; after partial provisioning, inspect the diagnostic instead of deleting anything.
 
 ### Universal SSH installation
 
@@ -37,7 +43,13 @@ An ordinary SSH session on a headless server cannot open a browser on the remote
 
 Dans Raspberry Pi Imager, choisissez Raspberry Pi OS Lite (64 bits), configurez le réseau et votre utilisateur, activez Raspberry Pi Connect et associez votre propre Raspberry Pi ID. Après démarrage, ouvrez https://connect.raspberrypi.com/, sélectionnez votre appareil puis Remote shell. Connect Lite permet ce parcours sans bureau graphique. Gardez l'onglet du terminal ouvert et ne mettez pas Connect à jour pendant la session. Voir la [documentation officielle](https://www.raspberrypi.com/documentation/services/connect.html).
 
-Dans ce terminal Linux, utilisez les mêmes commandes que ci-dessous, en remplaçant la dernière par `sudo bash install.sh --rpi-connect`. Aucun client SSH local ni adresse IP à connaître. L'installateur vérifie que les transactions APT ne modifient pas Connect lui-même, affiche les URL en texte simple et attend la disponibilité de Tailscale DNS/HTTPS. Connectez l'appareil navigateur au même tailnet, ouvrez l'adresse permanente privée affichée par NOMADE, puis confirmez pour générer le lien à usage unique. Connect fournit un terminal distant, pas un proxy HTTPS pour NOMADE. Si la session est coupée avant la création de la base, reconnectez-vous et relancez le script depuis le même checkout; après initialisation partielle, conservez le diagnostic sans rien effacer.
+Consultez [le script expérimental exact](https://github.com/nomade-project/NOMADE-Community/blob/f14f438c57ced11357840d77b55bd4ab4d14f018/install.sh) avant d'autoriser son exécution administrateur. Copiez la ligne entière ci-dessous, cliquez dans Remote shell, collez avec **Maj+Inser (Shift+Insert)** ou le menu du clic droit, vérifiez la commande, puis appuyez sur Entrée si elle n'a pas déjà démarré. Pour copier un diagnostic depuis le terminal, utilisez Ctrl+Inser ou le menu du clic droit. Ctrl+C interrompt la commande.
+
+```bash
+(command -v git >/dev/null || (sudo apt-get update && sudo apt-get install -y git)) && git clone --branch test/native-installer https://github.com/nomade-project/NOMADE-Community.git && cd NOMADE-Community && git checkout --detach f14f438c57ced11357840d77b55bd4ab4d14f018 && bash -n install.sh && sudo bash install.sh --rpi-connect
+```
+
+Aucun client SSH local ni adresse IP à connaître. L'installateur vérifie que les transactions APT ne modifient pas Connect lui-même, affiche les URL en texte simple et attend la disponibilité de Tailscale DNS/HTTPS. Connectez l'appareil navigateur au même tailnet, ouvrez l'adresse permanente privée affichée par NOMADE, puis confirmez pour générer le lien à usage unique. Connect fournit un terminal distant, pas un proxy HTTPS pour NOMADE. Si la session est coupée avant la création de la base, reconnectez-vous et exécutez `cd ~/NOMADE-Community && sudo bash install.sh --rpi-connect` depuis le même checkout épinglé; après initialisation partielle, conservez le diagnostic sans rien effacer.
 
 ### Installation SSH universelle
 
