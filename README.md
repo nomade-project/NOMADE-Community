@@ -20,7 +20,7 @@ NOMADE gives your AI assistants a **shared document-based memory**. It is self-h
 
 ### Getting started
 
-For a dedicated fresh Debian or Raspberry Pi OS host, see the [experimental automatic installer](docs/guide/installation-automatique.md). The manual guide remains available.
+For a dedicated fresh Debian or Raspberry Pi OS host, see the [experimental automatic installer](docs/guide/installation-automatique.md). The manual guide remains available. **The `main` branch is development code, not a new release.** The published RC.1 tag and its archive remain unchanged. The browser-only administration route without a VPN client is not yet available.
 
 A fresh installation contains no user projects, only the system project **“NOMADE — Guide & Documentation”**. Your AI assistants can therefore help you install and use NOMADE from their first connection.
 
@@ -50,7 +50,7 @@ NOMADE donne à vos assistants IA une **mémoire documentaire commune**. Elle es
 
 ### Démarrer
 
-Sur une machine Debian ou Raspberry Pi OS vierge et dédiée, voir [l'installation automatique expérimentale](docs/guide/installation-automatique.md). Le guide manuel reste disponible.
+Sur une machine Debian ou Raspberry Pi OS vierge et dédiée, voir [l'installation automatique expérimentale](docs/guide/installation-automatique.md). Le guide manuel reste disponible. **La branche `main` contient du code en développement, pas une nouvelle release.** Le tag RC.1 et son archive restent inchangés. L'administration depuis un navigateur sans client VPN n'est pas encore disponible.
 
 Une installation neuve ne contient aucun projet utilisateur, seulement le projet système **« NOMADE — Guide & Documentation »**. Vos IA peuvent donc vous aider à installer et utiliser NOMADE dès la première connexion.
 
