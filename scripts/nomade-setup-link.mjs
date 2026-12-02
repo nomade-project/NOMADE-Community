@@ -5,18 +5,21 @@
 import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {networkInterfaces} from 'node:os';
+import {isIPv4} from 'node:net';
 import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import mariadb from 'mariadb';
 import {issueSetupToken} from '../src/owner-setup.mjs';
 
-function lanIp() {
-  for (const list of Object.values(networkInterfaces())) {
-    for (const iface of list ?? []) {
-      if (iface.family === 'IPv4' && !iface.internal && !iface.address.startsWith('100.')) return iface.address;
-    }
-  }
-  return '<ip-lan-du-serveur>';
+// Prefer the actual local address of the current SSH connection when sudo
+// preserves SSH_CONNECTION. Otherwise use a non-Tailscale LAN interface.
+export function clientSshTarget(env = process.env, interfaces = networkInterfaces()) {
+  const candidates = Object.entries(interfaces).filter(([name]) => !/^(tailscale|docker|br-|veth|virbr|tun)/i.test(name))
+    .flatMap(([, list]) => list ?? []).filter(i => i.family === 'IPv4' && !i.internal && isIPv4(i.address));
+  const local = env.SSH_CONNECTION?.trim().split(/\s+/)[2];
+  const ip = candidates.find(i => i.address === local)?.address ?? candidates[0]?.address;
+  const user = env.SUDO_USER;
+  return ip && typeof user === 'string' && /^[a-z_][a-z0-9_-]{0,31}$/.test(user) && user !== 'root' ? user + '@' + ip : null;
 }
 
 export async function createSetupLink({configFile = '/etc/nomade/config.json', ttlSeconds = 1800, recovery = false} = {}) {
@@ -54,17 +57,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('NOMADE_CLIENT_READY ' + res.url);
     } else {
     const mins = Math.round(Number(v.ttl) / 60);
-    const ip = lanIp();
+    const ssh = clientSshTarget();
     console.log('\n=== NOMADE — Lien privé de première configuration (usage unique) ===');
     console.log(`Valide ${mins} minutes (jusqu'à ${new Date(res.expiresAt * 1000).toISOString()}) :\n`);
     // OSC 8 for compatible terminals; visible URL remains copyable everywhere.
     const clickable = u => process.stdout.isTTY && process.env.TERM !== 'dumb' ? `\x1b]8;;${u}\x1b\\${u}\x1b]8;;\x1b\\` : u;
     console.log(`  ${clickable(res.url)}\n`);
     console.log(`Accès direct habituel après configuration : ${clickable(res.directUrl)}\n`);
-    console.log('Si votre poste est connecté au tailnet Tailscale, ouvrez le lien directement.');
-    console.log('Sinon, depuis votre poste client (Windows/macOS/Linux, sans installer Tailscale) :');
-    console.log(`  node scripts/nomade-open.mjs --host ${res.host} --port ${res.adminPort} --ssh <utilisateur>@${ip} --url "${res.url}" --create-shortcut\n`);
-    console.log('Pour vos accès quotidiens ensuite, double-cliquez simplement sur le raccourci NOMADE créé sur votre Bureau.');
+    console.log('Sur votre ordinateur ou téléphone, connectez Tailscale au même réseau privé que ce serveur : https://tailscale.com/download');
+    console.log('Ouvrez le lien dans le navigateur de cet appareil, pas dans la session SSH.');
+    console.log('Alternative facultative sans Tailscale client : lanceur NOMADE sur votre ordinateur (Node.js et OpenSSH requis).');
+    if (ssh) {
+      console.log('Destination SSH détectée : ' + ssh + ' (à vérifier si plusieurs interfaces réseau).');
+      console.log(`  node scripts/nomade-open.mjs --host ${res.host} --port ${res.adminPort} --ssh ${ssh} --create-shortcut`);
+    } else {
+      console.log('Utilisez votre propre destination SSH (utilisateur et adresse du serveur), selon le guide d’installation.');
+    }
+    console.log('Pour la première configuration par tunnel, ouvrez le lien privé dans le profil navigateur du lanceur, une fois le tunnel établi.');
     console.log('Ne partagez jamais ce lien. Il est invalidé automatiquement dès sa première ouverture.');
     if ((v.open || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) {
       spawn('xdg-open', [res.url], {detached: true, stdio: 'ignore'}).unref();

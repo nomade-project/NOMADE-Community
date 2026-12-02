@@ -177,7 +177,7 @@ tailscale serve --bg --tcp=8443 tcp://127.0.0.1:8443
 tailscale serve status
 node scripts/nomade-check.mjs
 step 'Owner onboarding (private link, never share it)'
-printf 'Open the link on a device connected to your tailnet, or use the documented SSH launcher.\n'
+printf 'The NOMADE server is installed and verified locally.\n'
 printf 'The public MCP endpoint, assistant enrollment, publication and backup scheduling are not enabled automatically.\n'
 if [[ $client_handoff == 1 ]]; then
   node scripts/nomade-setup-link.mjs --client-handoff
@@ -185,5 +185,16 @@ if [[ $client_handoff == 1 ]]; then
   printf 'Keep this SSH window open while using NOMADE. Press Ctrl+C to disconnect the tunnel.\n'
   while sleep 3600; do :; done
 else
-  node scripts/nomade-setup-link.mjs
+  printf '\nOpen NOMADE from your own computer or phone, not from the SSH server.\n'
+  printf 'Recommended: install Tailscale on that device if needed: https://tailscale.com/download\n'
+  printf 'Sign in to the SAME tailnet that you just authorized on this server.\n'
+  printf 'Keep SSH open. A setup link will be created only when your browser device is ready.\n'
+  printf 'If you prefer SSH tunneling without a Tailscale client, the setup tool prints the alternative instructions.\n'
+  printf 'Press Enter to generate your private setup link, or q to finish without generating it.\n'
+  read -r browser_ready
+  if [[ $browser_ready == q || $browser_ready == Q ]]; then
+    printf 'Server installed. To generate a link later: sudo node /opt/nomade/current/scripts/nomade-setup-link.mjs\n'
+  else
+    node scripts/nomade-setup-link.mjs
+  fi
 fi

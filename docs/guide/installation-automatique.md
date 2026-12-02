@@ -1,39 +1,53 @@
 # Automatic first installation / Première installation automatique
 
-**Experimental installer — fresh dedicated Debian 12/13 or Raspberry Pi OS 64-bit (ARM64/AMD64).** Use a community checkout that includes `install.sh`, not the existing RC.1 tag. Never run on an existing NOMADE installation or database host. Read the script before granting root privileges.
+**Experimental — dedicated fresh Debian 12/13 or Raspberry Pi OS 64-bit (ARM64/AMD64).** Do not run on an existing installation or database host. Use a published community commit containing the installer (not RC.1).
 
 ## English
 
-**Windows first-install client (experimental):** use the published `scripts/nomade-install-windows.ps1` from the same exact community commit, in PowerShell on your PC: `./nomade-install-windows.ps1 -Server <LAN-IP> -User <Linux-user> -Ref <40-character-commit>`. Windows OpenSSH, curl and Edge or Chrome are required; Git, Node.js and Tailscale are not needed on the PC. The client drives SSH installation, opens the Tailscale authorization page and then the owner wizard in an isolated browser profile through a verified loopback SSH tunnel. Keep the terminal open while using the console. Check the SSH host fingerprint independently after reimaging. This path is not yet fully qualified.
+### Recommended: universal SSH installation
 
-On the fresh server, install Git if it is missing, clone the published version containing the installer, then run:
+Connect to your own server using any SSH client. Your server address and Linux username depend on your network and are not NOMADE settings. Run the following **on the Linux server** (use an exact published installer commit for qualification):
 
 ```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone --branch test/native-installer https://github.com/nomade-project/NOMADE-Community.git
+cd NOMADE-Community
+bash -n install.sh
+less install.sh
 sudo bash install.sh
 ```
 
-The interactive installer installs Node.js 24 if needed, npm, MariaDB, and Tailscale through signed APT repositories. It creates the dedicated service account, fresh keys, local database and schema, empty Markdown vault with the system guide, initial generation and systemd service. It checks HTTPS and that the public listener refuses the administration route. The private console is shared only inside your tailnet.
+Quit the script viewer with q before running the last command. The installer provisions Node.js/npm, MariaDB, Tailscale, HTTPS, local configuration, a fresh Markdown vault and systemd service. It never enables public Funnel by default.
 
-You must approve Tailscale enrollment in your own browser and enable HTTPS certificates if requested. Tailscale DNS names used for certificates appear in public certificate transparency logs. Connect your browser device to the same tailnet or follow the SSH launcher instructions in the [manual guide](installation.md). Open the private single-use NOMADE setup link printed in your own terminal, set your password, scan your TOTP QR code and enroll your passkey. Never share that link.
+Follow Tailscale's browser or QR instructions. New and existing accounts are supported; use the same account throughout, preferably a private browser window if account sessions conflict. Enable MagicDNS and HTTPS Certificates when prompted. These external account and certificate consents cannot be automated by NOMADE.
 
-Public MCP exposure is **not enabled** by the installer. Assistant enrollment, publishing and backups remain separate owner decisions in the [manual guide](installation.md) and [AI connection guide](connecter-une-ia.md). Certificate renewal is not automated by this candidate: renew before expiry and restart the service after replacing its certificate. No subscription or external account other than your chosen Tailscale account is needed for this installation route.
+After server health checks, prepare the device you will use to browse NOMADE: join the same Tailscale network on your computer or phone ([official downloads](https://tailscale.com/download)). Then press Enter in SSH to create your short-lived private setup link. Open it on the connected device to set your owner password, TOTP and passkey. Never share that link.
 
-If the installer stops, keep the output (redact authorization/setup links and secrets) and do not delete or overwrite data. The installer refuses existing NOMADE paths and database hosts. It does not offer automatic rollback or repair of a partial installation.
+An ordinary SSH session on a headless server cannot open a browser on the remote computer by itself. If you do not want Tailscale on your browser device, use the optional SSH launcher in the [manual guide](installation.md); it needs Node.js and OpenSSH on that device and preserves HTTPS hostname validation. An experimental Windows-driven installation client is also available at `scripts/nomade-install-windows.ps1`, but is not required for the universal SSH route.
 
 ## Français
 
-**Parcours Windows (expérimental) :** depuis PowerShell sur le PC, utilisez `scripts/nomade-install-windows.ps1` issu du même commit communautaire exact : `./nomade-install-windows.ps1 -Server <IP-LAN> -User <utilisateur-Linux> -Ref <commit-40-caracteres>`. OpenSSH, curl et Edge ou Chrome sont nécessaires; pas de Git, Node.js ou Tailscale sur le PC. Le client pilote l'installation SSH et ouvre le navigateur sur le lien Tailscale puis sur le wizard NOMADE via un tunnel local HTTPS vérifié. Gardez le terminal ouvert. Après formatage, vérifiez l'empreinte de la clé SSH par un canal indépendant. Ce parcours reste à qualifier intégralement.
+### Parcours recommandé : installation SSH universelle
 
-**Installateur expérimental pour une machine dédiée et vierge.** Il faut une version communautaire contenant `install.sh` (le tag RC.1 ne le contient pas). Lisez le script avant de lui donner les droits administrateur.
+Connectez-vous à votre propre serveur avec le client SSH de votre choix. L'adresse locale et l'identifiant Linux sont propres à votre installation. Exécutez ces commandes **sur le serveur Linux** (en recette, utilisez le commit exact du candidat publié) :
 
 ```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone --branch test/native-installer https://github.com/nomade-project/NOMADE-Community.git
+cd NOMADE-Community
+bash -n install.sh
+less install.sh
 sudo bash install.sh
 ```
 
-L'installateur prépare Node.js 24 si nécessaire, npm, MariaDB et Tailscale via des dépôts APT signés. Il crée le compte de service, les clés, la base locale, le coffre Markdown vierge avec le guide système, la première génération et le service systemd. Il vérifie HTTPS et l'isolation de la console, puis active l'accès privé à la console sur le tailnet.
+Quittez la consultation du script avec q avant la dernière commande. L'installateur prépare Node.js/npm, MariaDB, Tailscale, HTTPS, les clés locales, le coffre Markdown vierge et le service systemd. Aucun Funnel public n'est activé automatiquement.
 
-Vous devez autoriser votre machine dans Tailscale et activer les certificats HTTPS si demandé. Les noms DNS des certificats sont publics dans les journaux de transparence. Sur votre poste client, rejoignez le même tailnet ou suivez le lanceur SSH du [guide manuel](installation.md). Ouvrez le lien privé à usage unique imprimé dans votre terminal pour choisir votre mot de passe, scanner le QR TOTP et enregistrer votre passkey. Ne partagez jamais ce lien.
+Suivez les instructions Tailscale dans le navigateur ou via le QR code. Vous pouvez créer un nouveau compte ou utiliser un compte existant. En cas de conflit de session, utilisez une fenêtre privée. Activez MagicDNS et les certificats HTTPS si demandé. NOMADE ne peut pas accepter ces autorisations externes à votre place.
 
-L'exposition publique MCP est désactivée par défaut. Les connexions IA, la publication et les sauvegardes restent des choix séparés du propriétaire. Le renouvellement du certificat n'est pas automatisé à ce stade. Aucun abonnement supplémentaire n'est requis pour ce parcours.
+Après les contrôles du serveur, préparez votre ordinateur ou téléphone : connectez Tailscale au même réseau privé ([téléchargements officiels](https://tailscale.com/download)). Appuyez ensuite sur Entrée dans SSH pour générer le lien propriétaire privé temporaire. Ouvrez ce lien depuis l'appareil connecté pour choisir votre mot de passe et configurer TOTP et passkey. Ne partagez jamais ce lien.
 
-En cas d'arrêt, conservez le diagnostic sans divulguer les liens d'autorisation ni les secrets. Ne supprimez pas de données. Une reprise après installation partielle n'est pas automatique.
+Une session SSH ordinaire ne peut pas lancer à elle seule le navigateur du poste distant. Si vous ne souhaitez pas Tailscale sur votre poste client, le lanceur SSH facultatif du [guide manuel](installation.md) utilise Node.js et OpenSSH côté client, en préservant la validation HTTPS. Le client Windows expérimental `scripts/nomade-install-windows.ps1` reste une alternative, jamais un prérequis.
+
+## Limits / Limites
+
+No automatic recovery after partial database or product initialization, no automated certificate renewal, no automatic public MCP exposure, assistant enrollment or backups. If a step fails, retain the redacted diagnostic; never erase data to bypass a refusal. The first-run dashboard must still be qualified on real client devices. / Pas de reprise automatique après création partielle de la base ou du produit, ni de renouvellement automatique du certificat. L'accès au dashboard reste à qualifier sur de vrais postes clients.
