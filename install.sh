@@ -130,19 +130,28 @@ systemctl enable --now tailscaled.service
 existing_tailnet=0
 if tailnet_state running; then existing_tailnet=1; fi
 if [[ $existing_tailnet == 0 ]]; then
-  printf 'New Tailscale user? Create your free account at https://login.tailscale.com/start in a private browser window first.\n'
-  printf 'Existing user? Use your chosen account throughout. NOMADE does not collect credentials.\n'
+  printf '\nChoose your own Tailscale account before authorizing this server.\n'
+  printf '  New account: open a fresh private browser session at https://login.tailscale.com/start\n'
+  printf '  Existing account: open a fresh private browser session at https://login.tailscale.com/admin/machines\n'
+  printf 'Finish signup if needed. Verify the intended account in Machines before proceeding.\n'
+  printf 'Do NOT scan the authorization QR with a browser signed into another account.\n'
+  printf 'Press Enter when your chosen tailnet exists and is selected, or q to cancel.\n'
+  read -r account_ready
+  [[ $account_ready != q && $account_ready != Q ]] || die 'Cancelled before database creation.'
   while ! tailnet_state running; do
     # Check daemon state even when the CLI exits nonzero after browser approval.
+    printf 'Open the next authorization URL in the SAME browser session used above.\n'
     if ! tailscale up --qr; then
       if ! wait_tailnet running 5 >/dev/null; then
-        printf 'Authorization not yet confirmed. Retry? [Y/n]\n'
+        printf 'Authorization not yet confirmed. If HTTP 400 mentions another account, close ALL private windows, open a new one, and complete signup/login at https://login.tailscale.com/start first.\n'
+        printf 'Verify the chosen tailnet at https://login.tailscale.com/admin/machines. Then retry using the new authorization URL, not the previous QR.\n'
+        printf 'Retry? [Y/n]\n'
         read -r retry
         [[ $retry != n && $retry != N ]] || die 'Cancelled before NOMADE database creation. Rerun the installer to resume.'
       fi
     fi
     if wait_tailnet running 15 >/dev/null; then break; fi
-    printf 'Waiting for Tailscale approval. Keep this SSH session open.\n'
+    printf 'Waiting for Tailscale approval. Keep this terminal open.\n'
   done
 fi
 # Never silently install against a previously enrolled tailnet.
