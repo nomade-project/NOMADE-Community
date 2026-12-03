@@ -249,6 +249,19 @@ if(!grant||grant.isExpired||grant.clientId!==cid||!await hasDocumentConsent(gran
   },
   cookies:{keys:[cookieKey],...(secure?{short:{secure:true},long:{secure:true}}:{})},interactions:{url:(_ctx,i)=>'/interaction/'+i.uid}
  });
+ // Record only bounded token-exchange facts. Never log request bodies, errors or tokens.
+ if(homeConnectorOrigin!==undefined){
+  const auditExchange=(ctx,outcome)=>{
+   const clientId=ctx.oidc.client?.clientId;
+   const grantType=ctx.oidc.params?.grant_type;
+   if(!clients.has(clientId)||!['authorization_code','refresh_token'].includes(grantType))return;
+   const result={clientId,grantType,outcome};
+   if(outcome==='success')result.refreshIssued=typeof ctx.body?.refresh_token==='string';
+   console.info('NOMADE Home OAuth exchange '+JSON.stringify(result));
+  };
+  provider.on('grant.success',ctx=>auditExchange(ctx,'success'));
+  provider.on('grant.error',ctx=>auditExchange(ctx,'error'));
+ }
  if(secure&&!home)provider.proxy=true;
  const callbackHandler=provider.callback();
  const csrf=(uid,prompt,id)=>createHmac('sha256',csrfKey).update(JSON.stringify([uid,prompt,id])).digest('hex');
