@@ -14,11 +14,11 @@ NOMADE is the project memory for this installation. Assistants such as ChatGPT, 
 | Page | Contents |
 |---|---|
 | [Installation](en-installation.md) | Set up a fresh installation |
-| [Automatic installation](installation-automatique.md) | Guided installer for Debian and Raspberry Pi OS |
-| [Connect an assistant](en-connect-assistant.md) | Authorize access, understand permissions and revoke grants |
+| [Automatic installation and updates](installation-automatique.md) | Guided installation on Debian and Raspberry Pi OS and in-place Community updates |
+| [Connect an assistant](en-connect-assistant.md) | Authorize access, install the ChatGPT ZIP and revoke grants |
 | [Connect Claude](en-connect-claude.md) | Account connector and NOMADE Home plugin |
 | [Use NOMADE](en-use.md) | Projects, context, draft reports, publication and Obsidian |
 | [Security and backups](en-security.md) | Owner recovery, backup and restore |
 | [Troubleshooting](en-troubleshooting.md) | Common messages and checks |
 
-This system project contains the official, read-only guide for the installed version. An application update can refresh the guide.
+This system project contains the official, read-only guide for the installed version. The installed release ships the official guide pages. On an existing vault, `nomade-update-guide.mjs` can refresh them.

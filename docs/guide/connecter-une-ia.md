@@ -12,11 +12,17 @@ sudo node scripts/nomade-client-profiles.mjs --config /etc/nomade/config.json --
 
 Chaque dossier contient un `connector.json` avec l’adresse MCP, le client OAuth, le retour et les permissions à reporter dans l’interface de l’assistant. Sur une installation automatique, utilisez le profil `memory` pour lire et déposer avec une seule connexion. Pour Antigravity, `mcp_config.json` fournit une seule entrée NOMADE. Les profils excluent les secrets et les clés privées du serveur.
 
-Dans **Connecter mes IA → ChatGPT**, copiez l’URL MCP, l’identifiant client OAuth et les permissions affichés pour créer le serveur MCP personnalisé dans ChatGPT. Laissez le secret client vide. Comparez si nécessaire le retour exact au champ `redirectUri` du profil privé exporté ci-dessus. Une fois le connecteur autorisé, collez l’URL de sa fiche ChatGPT dans NOMADE pour télécharger votre ZIP. Importez-le dans le même compte ChatGPT.
-
 Dans **Agents → Droits d’écriture**, le propriétaire peut choisir un assistant ou les trois, autoriser les dépôts et la création de projets, limiter le périmètre documentaire et fixer les quotas. La création est désactivée par défaut sur une installation neuve. Les règles de consentement documentaire continuent de s’appliquer.
 
 > **Claude** : un guide dédié, avec le plugin NOMADE, est disponible : [Connecter Claude](connecter-claude.md). Kits prêts à l'emploi pour [ChatGPT](../../plugins/chatgpt/README.md) et [Antigravity](../../plugins/antigravity/README.md).
+
+## Installer le plugin ChatGPT personnalisé
+
+1. Dans **Connecter mes IA → ChatGPT** sur NOMADE, relevez l’URL MCP, l’identifiant client OAuth et les permissions du profil actif. Dans ChatGPT, créez un serveur MCP personnalisé avec ces paramètres et laissez le secret client vide. Si ChatGPT propose un champ de permissions, recopiez les valeurs affichées. Si vous avez déjà autorisé un connecteur NOMADE pour cette instance et ce profil, ouvrez sa fiche.
+2. Terminez l’autorisation initiale et vérifiez que le connecteur lit la carte des projets. Collez l’URL de sa fiche ChatGPT dans NOMADE. Le tableau de bord mémorise ce lien dans le navigateur pour ce profil.
+3. Téléchargez le ZIP. Dans le même compte ChatGPT, ouvrez **Plugins → Ajouter → Importer une archive de plugin**, importez le ZIP, installez le plugin, puis cliquez sur **Essayer dans le chat**. Le plugin ajoute la compétence de mémoire NOMADE et réutilise le connecteur déjà autorisé.
+
+Pour vérifier l’URL de retour enregistrée dans NOMADE, consultez le champ `redirectUri` du profil privé exporté ci-dessus.
 
 ## Activer un assistant après installation / Enroll a reader after installation
 
@@ -40,7 +46,7 @@ sudo node /opt/nomade/current/scripts/nomade-enable-client.mjs chatgpt --session
 sudo systemctl restart nomade-home
 ```
 
-Téléchargez de nouveau le plugin depuis le tableau de bord et reconnectez le lecteur. Si vous configurez OAuth manuellement, demandez `mcp:read openid offline_access`. L’autorisation est révocable, valable au maximum 14 jours et expire après 7 jours d’inactivité avec les valeurs par défaut. Ce réglage s’applique à la lecture.
+Dans ChatGPT, utilisez **Reconnecter** sur le connecteur existant pour lui accorder les permissions de renouvellement. Pour un profil de lecture seul, demandez `mcp:read openid offline_access`. L’autorisation est révocable, valable au maximum 14 jours et expire après 7 jours d’inactivité avec les valeurs par défaut. Ce réglage s’applique à la lecture.
 
 ## Première connexion
 

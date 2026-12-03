@@ -18,10 +18,11 @@ NOMADE n'est pas une IA. Il conserve, vérifie, compare et restitue. Il ne prend
 | Page | Contenu |
 |---|---|
 | [Installation](installation.md) | Installer une instance vierge, étape par étape |
-| [Connecter une IA](connecter-une-ia.md) | Autoriser un assistant, ce qu'il voit, comment le révoquer |
+| [Installation automatique et mises à jour](installation-automatique.md) | Démarrer sur une machine vierge ou mettre à jour une instance Community |
+| [Connecter une IA](connecter-une-ia.md) | Autoriser un assistant, installer le ZIP ChatGPT et révoquer un accord |
 | [Connecter Claude](connecter-claude.md) | Une seule connexion pour toutes les versions de Claude, plugin inclus |
 | [Utiliser NOMADE](utiliser.md) | Projets, reprise, dépôts, publication, Obsidian |
 | [Sécurité et sauvegardes](securite.md) | Ce qui est protégé, console privée, sauvegarde et restauration |
 | [Dépannage](depannage.md) | Messages fréquents et vérifications |
 
-Ce projet « Guide & Documentation » est un **projet système**. Il correspond à la version installée, il est en lecture seule et il est remplacé à chaque mise à jour.
+Ce projet « Guide & Documentation » est un **projet système**. La version installée fournit les pages officielles du guide. Le projet publié est en lecture seule. Sur un coffre existant, le script `nomade-update-guide.mjs` permet d’actualiser les pages du guide.

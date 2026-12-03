@@ -5,6 +5,7 @@
 | L'IA dit qu'aucun projet n'existe | Installation neuve | Demandez-lui de créer le premier projet |
 | `401 Authentication required` | Session de l'IA expirée ou révoquée | Reconnectez l'assistant (nouveau consentement si révoqué) |
 | ChatGPT indique que le renouvellement du jeton est indisponible | La session du connecteur doit être renouvelée par le propriétaire | Dans les paramètres du plugin existant, ouvrez le menu du compte connecté et choisissez **Reconnecter**. Terminez le consentement sur NOMADE, puis vérifiez que la carte des projets répond. |
+| Le ZIP ChatGPT s’importe, mais les outils NOMADE sont indisponibles | Le paquet doit utiliser le connecteur autorisé du compte | Vérifiez la carte des projets avec le connecteur MCP lui-même, puis générez à nouveau le ZIP avec l’URL de sa fiche et importez-le dans le même compte. [Procédure ChatGPT](connecter-une-ia.md#installer-le-plugin-chatgpt-personnalisé). |
 | `429 Too many requests` | Limite de requêtes atteinte | Patientez le délai indiqué (`Retry-After`) |
 | La console ne s'ouvre pas | Accès depuis Internet, ou port privé non publié | Ouvrez `https://votre-hôte:<port privé>/admin` depuis votre réseau privé |
 | Le consentement annonce « publication manuelle » | Service de publication absent ou inactif | Vérifiez le minuteur du runner et son battement de cœur |

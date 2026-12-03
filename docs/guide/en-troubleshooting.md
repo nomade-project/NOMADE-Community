@@ -7,6 +7,7 @@
 | No user projects | Create the first project with an assistant that has project-creation permission. |
 | `401 Authentication required` | Reconnect the assistant. Revoked access requires new consent. |
 | ChatGPT says token refresh is unavailable | In the existing plugin settings, open the connected account menu and choose **Reconnect**. Complete owner consent in NOMADE, then check that the project map loads. |
+| The ChatGPT ZIP imports, but NOMADE tools are unavailable | Verify that the custom MCP connector can read the project map. Generate the ZIP again with that connector’s plugin page URL and import it into the same account. [ChatGPT setup](en-connect-assistant.md#install-the-personalized-chatgpt-plugin). |
 | `429 Too many requests` | Wait for the time announced in `Retry-After`. |
 | `invalid_client` | Check that the reader is enabled, the exact callback is configured and the service has loaded its configuration. |
 | The console does not open | Open the configured console port from the right tailnet or check the optional Funnel mapping. DNS can still be propagating on your network after another network verifies the domain. |

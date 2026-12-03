@@ -10,7 +10,7 @@
 
 Open-source · Self-hosted · Shared AI memory
 
-[![Release](https://img.shields.io/github/v/release/nomade-project/NOMADE-Community?include_prereleases&sort=semver&style=flat-square&label=release)](https://github.com/nomade-project/NOMADE-Community/releases)
+[![Release](https://img.shields.io/github/v/release/nomade-project/NOMADE-Community?sort=semver&style=flat-square&label=release)](https://github.com/nomade-project/NOMADE-Community/releases)
 [![CI](https://github.com/nomade-project/NOMADE-Community/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nomade-project/NOMADE-Community/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache%202.0-2563eb?style=flat-square)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/self--hosted-yes-475569?style=flat-square)](#english)
@@ -29,8 +29,7 @@ Open-source · Self-hosted · Shared AI memory
 
 ---
 
-> **Release candidate · Version candidate**  
-> Installer and documentation for [NOMADE 1.0.0](https://github.com/nomade-project/NOMADE-Community/releases/tag/v1.0.0). / Installateur et documentation de NOMADE 1.0.0.
+[**Latest stable release · Dernière version stable**](https://github.com/nomade-project/NOMADE-Community/releases/latest)
 
 ## English
 
@@ -48,12 +47,12 @@ NOMADE gives your AI assistants a **shared document-based memory**. It is self-h
 
 ### Getting started
 
-For a dedicated fresh Debian or Raspberry Pi OS host, see the [experimental automatic installer](docs/guide/installation-automatique.md). The manual guide remains available. The installer downloads the `v1.0.0` release tag. The installer can open NOMADE through Tailscale Funnel so that no VPN client is needed on the browsing device (experimental, optional, reversible).
+For a fresh dedicated Debian or Raspberry Pi OS host, use the [automatic installer](docs/guide/installation-automatique.md#english). It selects the latest stable Community release unless you specify a version. For an existing installation, open **Settings → Updates** or follow the [command-line update procedure](docs/guide/installation-automatique.md#in-place-updates--mise-à-jour-sur-place). The owner starts the update and NOMADE backs up the application data before switching versions.
 
 A fresh installation contains no user projects, only the system project **“NOMADE — Guide & Documentation”**. Your AI assistants can therefore help you install and use NOMADE from their first connection.
 
 1. Read the [installation guide](docs/guide/en-installation.md): Linux x64 or ARM64, Node.js 22 or 24, and MariaDB.
-2. Connect your first assistant: [Connecting an AI assistant](docs/guide/en-connect-assistant.md). Claude users: [Connecting Claude](docs/guide/en-connect-claude.md), one connection for every Claude app.
+2. [Connect an assistant](docs/guide/en-connect-assistant.md). To use the [Nomade ChatGPT plugin](plugins/chatgpt/README.md#english), authorize your custom MCP connector once, then use its page URL in the NOMADE dashboard to generate your personal ZIP. See also [Connecting Claude](docs/guide/en-connect-claude.md).
 3. Explore the rest of the [documentation](docs/guide/en-index.md).
 
 ### License
@@ -78,12 +77,12 @@ NOMADE donne à vos assistants IA une **mémoire documentaire commune**. Elle es
 
 ### Démarrer
 
-Sur une machine Debian ou Raspberry Pi OS vierge et dédiée, voir [l'installation automatique expérimentale](docs/guide/installation-automatique.md). Le guide manuel reste disponible. L’installateur télécharge le tag `v1.0.0`. L'installateur peut ouvrir NOMADE via Tailscale Funnel pour qu'aucun client VPN ne soit nécessaire sur l'appareil qui navigue (expérimental, facultatif, réversible).
+Sur une machine Debian ou Raspberry Pi OS vierge et dédiée, utilisez [l’installateur automatique](docs/guide/installation-automatique.md#français). Il sélectionne la dernière version stable Community, sauf si vous indiquez une version précise. Sur une installation existante, ouvrez **Réglages → Mises à jour** ou suivez la [procédure en ligne de commande](docs/guide/installation-automatique.md#in-place-updates--mise-à-jour-sur-place). Le propriétaire lance la mise à jour et NOMADE sauvegarde les données avant de changer de version.
 
 Une installation neuve ne contient aucun projet utilisateur, seulement le projet système **« NOMADE — Guide & Documentation »**. Vos IA peuvent donc vous aider à installer et utiliser NOMADE dès la première connexion.
 
 1. Lisez [le guide d'installation](docs/guide/installation.md) : Linux x64 ou ARM64, Node.js 22 ou 24, MariaDB.
-2. Connectez votre premier assistant : [Connecter une IA](docs/guide/connecter-une-ia.md). Utilisateurs de Claude : [Connecter Claude](docs/guide/connecter-claude.md), une connexion pour toutes les versions.
+2. [Connectez un assistant](docs/guide/connecter-une-ia.md). Pour utiliser le [plugin Nomade ChatGPT](plugins/chatgpt/README.md#français), autorisez une fois votre connecteur MCP personnalisé, puis renseignez l’URL de sa fiche dans le tableau de bord NOMADE pour générer votre ZIP. Voir aussi [Connecter Claude](docs/guide/connecter-claude.md).
 3. Le reste du guide se trouve dans [docs/guide/](docs/guide/index.md).
 
 ### Licence

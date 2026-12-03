@@ -2,7 +2,7 @@
 
 [Français](installation.md) · [English guide](en-index.md)
 
-For a fresh Debian or Raspberry Pi OS host, use the [bilingual automatic installation guide](installation-automatique.md). The installer requires a dedicated 64-bit Debian or Raspberry Pi OS 12/13 host with systemd, a terminal, Node 22 or 24 and MariaDB. First-time setup creates the service account, configuration and empty database. Existing installations need an application update procedure.
+For a fresh Debian or Raspberry Pi OS host, use the [bilingual automatic installation guide](installation-automatique.md). The installer requires a dedicated 64-bit Debian or Raspberry Pi OS 12/13 host with systemd, a terminal, Node 22 or 24 and MariaDB. First-time setup creates the service account, configuration and empty database. For a managed installation that is already running, see [in-place updates](installation-automatique.md#in-place-updates--mise-à-jour-sur-place).
 
 ## Manual installation
 

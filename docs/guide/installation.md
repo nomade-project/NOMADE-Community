@@ -1,6 +1,6 @@
 # Installer NOMADE
 
-Ce guide installe une instance **vierge** : aucun projet, aucune donnée, aucun secret prédéfini. Chaque étape correspond à un outil livré. L'enchaînement complet est vérifié par la recette `test/fresh-install-home.test.mjs`.
+Ce guide installe une instance **vierge** : aucun projet, aucune donnée, aucun secret prédéfini. Chaque étape correspond à un outil livré. L'enchaînement complet est vérifié par la recette `test/fresh-install-home.test.mjs`. Pour une installation Community gérée qui fonctionne déjà, suivez la [mise à jour sur place](installation-automatique.md#in-place-updates--mise-à-jour-sur-place).
 
 ## Prérequis
 

@@ -14,6 +14,12 @@ On an automatic installation, use the `memory` profile for one OAuth connection 
 
 Each profile contains a `connector.json` with the endpoint, OAuth client, callback URL and scope. Antigravity also gets `mcp_config.json`. The server only exports submission profiles for enabled submission identities. These files exclude private keys and server secrets.
 
+## Install the personalized ChatGPT plugin
+
+1. In **Connect assistants → ChatGPT** in NOMADE, find the MCP URL, OAuth client ID and scopes for the active profile. In ChatGPT, create a custom MCP server with these settings and leave the client secret empty. Copy the scopes when ChatGPT offers a scopes field. If you already have an authorized NOMADE connector for this instance and profile, open its plugin page.
+2. Complete the initial authorization and verify that the connector can read the project map. Copy the URL of the custom connector’s plugin page into the ChatGPT card in NOMADE. The dashboard remembers it in this browser for the active profile.
+3. Download the ZIP. In the same ChatGPT account, go to **Plugins → Add → Import a plugin archive**, import the ZIP, install the plugin and select **Try in chat**. It adds the NOMADE memory skill and uses the connector you already authorized.
+
 ## Enable a reader on an existing installation
 
 Use the exact callback URL displayed by ChatGPT:
